@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Notes Pro | ملاحظاتك الذكية</title>
+
+    <!-- مكتبة أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- ملف التنسيقات -->
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- =================== الترويسة الرئيسية =================== -->
+        <header>
+            <div class="logo">
+                <i data-lucide="sparkles" style="fill: var(--primary);"></i>
+                <span>Smart Notes Pro</span>
+            </div>
+            <!-- زر تبديل الوضع الليلي/النهاري -->
+            <button class="theme-btn" id="themeToggle" title="تبديل المظهر">
+                <i data-lucide="moon" id="themeIcon"></i>
+            </button>
+        </header>
+
+        <!-- =================== الإحصائيات والتبويبات =================== -->
+        <section class="stats-grid">
+            <div class="stat-box active" id="tab-all" onclick="setTab('all')">
+                <h4>كل الملاحظات</h4>
+                <p id="stat-total">0</p>
+            </div>
+            <div class="stat-box" id="tab-fav" onclick="setTab('fav')">
+                <h4>المفضلة ⭐</h4>
+                <p id="stat-fav">0</p>
+            </div>
+            <div class="stat-box" id="tab-trash" onclick="setTab('trash')">
+                <h4>المحذوفات 🗑️</h4>
+                <p id="stat-trash">0</p>
+            </div>
+        </section>
+
+        <!-- =================== نموذج إضافة / تعديل ملاحظة =================== -->
+        <section class="note-form" id="noteForm">
+            <input type="text" id="title" placeholder="عنوان الملاحظة...">
+            <textarea id="content" placeholder="اكتب تفاصيل ملاحظتك هنا..."></textarea>
+            <div class="form-row">
+                <select id="category">
+                    <option value="دراسة">📚 دراسة</option>
+                    <option value="عمل">💼 عمل</option>
+                    <option value="شخصي">👤 شخصي</option>
+                </select>
+                <button class="btn btn-primary" id="addNote">
+                    <i data-lucide="zap"></i>
+                    <span id="btnText">إضافة ملاحظة</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- =================== أدوات البحث والتصفية والترتيب =================== -->
+        <section class="controls" id="filterControls">
+            <div style="position: relative;">
+                <input type="text" id="search" placeholder="بحث سريع..."
+                    style="width: 100%; box-sizing: border-box; padding-right: 45px;">
+                <i data-lucide="search" style="position: absolute; right: 15px; top: 14px; color: var(--secondary); width: 18px;"></i>
+            </div>
+            <select id="filterCategory">
+                <option value="all">كل الفئات</option>
+                <option value="دراسة">دراسة</option>
+                <option value="عمل">عمل</option>
+                <option value="شخصي">شخصي</option>
+            </select>
+            <select id="sortNotes">
+                <option value="newest">الأحدث</option>
+                <option value="oldest">الأقدم</option>
+                <option value="alphabetical">أبجدياً</option>
+            </select>
+        </section>
+
+        <!-- =================== حاوية الملاحظات (تُملأ بـ JavaScript) =================== -->
+        <div id="notesContainer" class="notes-grid"></div>
+
+    </div><!-- /.container -->
+
+    <!-- =================== زر المساعد الذكي العائم =================== -->
+    <div class="ai-fab" onclick="toggleAI()">
+        <i data-lucide="bot"></i>
+    </div>
+
+    <!-- =================== لوحة محادثة المساعد الذكي =================== -->
+    <div class="ai-panel" id="aiPanel">
+        <div class="ai-panel-header">
+            <span>المساعد الذكي</span>
+            <i data-lucide="x" style="cursor: pointer;" onclick="toggleAI()"></i>
+        </div>
+        <div class="ai-messages" id="aiMessages">
+            <!-- رسالة الترحيب مع مثال على طلب التلخيص -->
+            <div class="ai-msg bot">
+                مرحباً! يمكنني مساعدتك في ملاحظاتك 😊<br><br>
+                💡 مثال: <strong>لخص لي الملاحظة التي عنوانها: اسم الملاحظة</strong>
+            </div>
+        </div>
+        <div class="ai-input-area">
+            <input type="text" id="aiInput" placeholder="اسألني أي شيء...">
+            <button class="icon-btn" onclick="askAI()">
+                <i data-lucide="send" style="width: 18px;"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- =================== رسالة التنبيه العائمة =================== -->
+    <div id="toast" class="toast">
+        <i data-lucide="check-circle" id="toastIcon"></i>
+        <span id="toastMsg"></span>
+    </div>
+
+    <!-- =================== نافذة تأكيد الحذف النهائي =================== -->
+    <div id="confirmModal" class="modal-overlay">
+        <div class="modal">
+            <div style="background: rgba(239,68,68,0.1); width: 70px; height: 70px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                <i data-lucide="trash-2" style="width: 35px; height: 35px; color: var(--danger);"></i>
+            </div>
+            <h3 id="modalTitle">تأكيد الحذف النهائي؟</h3>
+            <p id="modalDesc" style="color: var(--secondary); margin-bottom: 30px;">
+                هذا الإجراء سيقوم بمسح الملاحظة تماماً ولا يمكن استرجاعها.
+            </p>
+            <div style="display: flex; gap: 12px; justify-content: center;">
+                <button class="btn" style="background: var(--bg); border: 1px solid var(--border); color: var(--text);" onclick="closeModal()">إلغاء</button>
+                <button class="btn" style="background: var(--danger); color: white;" id="confirmActionBtn">حذف للأبد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ملف JavaScript الرئيسي -->
+    <script src="assets/scripts/script.js"></script>
+
+</body>
+</html>
